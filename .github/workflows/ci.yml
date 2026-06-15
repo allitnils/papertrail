@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dev deps
+        run: pip install ruff mypy types-networkx
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format check
+        run: ruff format --check .
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: papertrail
+          POSTGRES_PASSWORD: papertrail
+          POSTGRES_DB: papertrail_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Run migrations
+        env:
+          DATABASE_URL: postgresql+asyncpg://papertrail:papertrail@localhost:5432/papertrail_test
+        run: |
+          sed -i 's|postgresql+asyncpg://papertrail:papertrail@localhost:5432/papertrail|postgresql+asyncpg://papertrail:papertrail@localhost:5432/papertrail_test|g' alembic.ini
+          alembic upgrade head
+      - name: Run tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://papertrail:papertrail@localhost:5432/papertrail_test
+          REDIS_URL: redis://localhost:6379/0
+          CROSSREF_MAILTO: ci@github.actions
+        run: pytest tests/ -v --tb=short
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f docker/api.Dockerfile -t papertrail-api:ci .
+      - name: Build Worker image
+        run: docker build -f docker/worker.Dockerfile -t papertrail-worker:ci .

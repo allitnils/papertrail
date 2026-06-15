@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Papertrail — Citation Graph Platform</title>
+  <link rel="stylesheet" href="/styles/main.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+  <nav id="nav">
+    <a href="#" class="logo" onclick="navigate('library')">
+      <span class="logo-mark">//</span> papertrail
+    </a>
+    <div class="nav-links">
+      <a href="#" onclick="navigate('library')" data-view="library">Library</a>
+      <a href="#" onclick="navigate('search')" data-view="search">Search</a>
+      <a href="#" onclick="navigate('graph')" data-view="graph">Graph</a>
+    </div>
+  </nav>
+
+  <main id="app">
+    <div id="loading" class="loading-screen">
+      <div class="spinner"></div>
+      <p>Loading Papertrail...</p>
+    </div>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden"></div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
